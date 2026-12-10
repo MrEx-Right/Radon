@@ -28,7 +28,7 @@ static const uint8_t op1[256] = {
     /* A0 */ S, S, S, S, N, N, N, N, I8, IZ, N, N, N, N, N, N,
     /* B0 */ I8, I8, I8, I8, I8, I8, I8, I8, IV, IV, IV, IV, IV, IV, IV, IV,
     /* C0 */ M | I8, M | I8, S, S, S, S, M | I8, M | IZ, S, N, S, S, S, I8, X, S,
-    /* D0 */ M, M, M, M, X, X, X, N, M, M, M, M, M, M, M, M,
+    /* D0 */ M, M, M, M, X, X, S, N, M, M, M, M, M, M, M, M,
     /* E0 */ S, S, S, S, I8, I8, I8, I8, S, S, X, S, N, N, N, N,
     /* F0 */ S, N, S, S, S, N, S, S, N, N, N, N, N, N, M, S,
 };
@@ -308,6 +308,7 @@ int rn2_x86_decode(const uint8_t *c, size_t avail, rn2_x86_insn_t *out) {
             imm = 3;
             break;
         case 0xcc:
+        case 0xd6: /* udb: always #UD, newer objdump decodes it */
         case 0xf4:
             ins.kind = RN2_X86_STOP;
             break;

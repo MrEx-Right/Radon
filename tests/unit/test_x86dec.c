@@ -35,6 +35,7 @@ static const vec_t V[] = {
     {"ud2", "0f0b", 2, RN2_X86_STOP, 0},
     {"hlt", "f4", 1, RN2_X86_STOP, 0},
     {"int3", "cc", 1, RN2_X86_STOP, 0},
+    {"udb", "d6", 1, RN2_X86_STOP, 0},
     {"endbr64", "f30f1efa", 4, N, 0},
     {"push rbp", "55", 1, N, 0},
     {"mov rbp,rsp", "4889e5", 3, N, 0},
@@ -113,7 +114,7 @@ static void vectors(void) {
 }
 
 static void invalid(void) {
-    static const char *bad[] = {"06", "07", "27", "37", "60", "9a", "c4", "d6", "ea"};
+    static const char *bad[] = {"06", "07", "27", "37", "60", "9a", "c4", "ea"};
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t buf[16] = {0};
         unhex(bad[i], buf);

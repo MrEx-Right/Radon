@@ -73,18 +73,18 @@ $(LIB)/rn2-rt.o: $(RT_SRC_OBJ)
 	ld -r -o $@.tmp $^
 	objcopy --localize-hidden $@.tmp $@
 	@rm -f $@.tmp
-	@scripts/check-runtime.sh rt $@
+	@bash scripts/check-runtime.sh rt $@
 
 # Binary mode, dynamic targets.
 $(LIB)/rn2-preload.so: $(RT_PRE_OBJ)
 	@mkdir -p $(@D)
 	$(CC) -shared -nostdlib -Wl,-z,noexecstack -Wl,--no-undefined-version -o $@ $^
-	@scripts/check-runtime.sh preload $@
+	@bash scripts/check-runtime.sh preload $@
 
 # Binary mode, static targets: flat position-independent blob.
 $(LIB)/rn2-inject.bin: $(RT_BLOB_OBJ) src/rt/blob.ld
 	@mkdir -p $(@D)
-	@scripts/check-runtime.sh blob-objs $(RT_BLOB_OBJ)
+	@bash scripts/check-runtime.sh blob-objs $(RT_BLOB_OBJ)
 	ld -nostdlib -static --no-warn-rwx-segments -T src/rt/blob.ld -o $(OBJ)/rt/blob.elf $(RT_BLOB_OBJ)
 	objcopy -O binary -j .blob $(OBJ)/rt/blob.elf $@
 
@@ -138,7 +138,7 @@ unit: $(UNIT_BIN)
 	@RN2_NO_AVX2=1 $(BUILD)/tests/test_bitmap
 
 e2e: all
-	@tests/run.sh $(BUILD)
+	@bash tests/run.sh $(BUILD)
 
 test: unit e2e
 
