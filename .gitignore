@@ -1,24 +1,36 @@
-# ==========================================
-# ☢️ RADON FUZZER GITIGNORE
-# ==========================================
+# Radon 2
 
+# build output (make)
+/build/
 
-*.o
-*.out
-radon
-radon-cc
+# benchmark downloads and results (bench/fetch.sh, bench/run.sh)
+/bench/src/
+/bench/work/
+/bench/hybrid-work/
+/bench/bugfarm/work/
 
+# local fuzzing sessions
+/out/
+/seeds/
+*.cur
 
-fuzzer_workspace/
-.cur_input
+# local tooling and stray logs
+/.claude/
+/monitor.out
+*.log
 
-test-targets/
-
+# editors / OS
 .DS_Store
 .vscode/
 .idea/
 *.swp
-
-
-input/
 mimari.txt
+
+# Radon v1 local leftovers (build outputs and workspaces)
+/radon
+/radon-cc
+/*.o
+/.cur_input
+/fuzzer_workspace/
+/input/
+/test-targets/
