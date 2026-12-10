@@ -1,0 +1,22 @@
+[
+{"id":1,"rec":"S","kind":"crash","tier":"kolay","cls":"stack-buffer-overflow","what":"isim kaydı 16 baytlık yığın tamponuna uzunluk kontrolsüz kopyalanır"},
+{"id":2,"rec":"H","kind":"crash","tier":"kolay","cls":"heap-buffer-overflow","what":"sonlandırıcı sıfır, ayrılan bloğun bir bayt ötesine yazılır"},
+{"id":3,"rec":"R","kind":"crash","tier":"kolay","cls":"heap-buffer-overflow (okuma)","what":"tablo indeksi < 8 yerine <= 8 ile denetlenir"},
+{"id":4,"rec":"U","kind":"crash","tier":"orta","cls":"heap-use-after-free (okuma)","what":"'X' ile atılan nesne 'Y' bayrağıyla yeniden okunur"},
+{"id":5,"rec":"D","kind":"crash","tier":"orta","cls":"double-free","what":"0xFF ile serbest bırakılan tampon iki bayt eşitse bir daha serbest bırakılır"},
+{"id":6,"rec":"N","kind":"crash","tier":"kolay","cls":"NULL dereference","what":"bilinmeyen anahtarın NULL denetimi yalnız uzun yolda var"},
+{"id":7,"rec":"I","kind":"crash","tier":"orta","cls":"tamsayı taşması → heap overflow","what":"count*4 16 bite sığmayınca küçük blok ayrılır, 64 öğe yazılır"},
+{"id":8,"rec":"G","kind":"crash","tier":"orta","cls":"global-buffer-overflow","what":"32 baytlık küresel tampon 40'a göre denetlenir"},
+{"id":9,"rec":"K","kind":"crash","tier":"kolay","cls":"stack-buffer-underflow","what":"işaretli indeksin alt sınırı denetlenmez"},
+{"id":10,"rec":"F","kind":"crash","tier":"orta","cls":"bad-free (yığın adresi)","what":"\"!?\" ile yığın tamponu free()'ye verilir"},
+{"id":11,"rec":"C","kind":"crash","tier":"orta","cls":"heap-buffer-overflow (strcpy)","what":"16 baytlık hedefe uzunluk bakılmadan strcpy"},
+{"id":12,"rec":"L","kind":"crash","tier":"zor","cls":"negatif boyutlu memcpy","what":"\"LEN!\" büyüsünden sonra işaretli uzunluk size_t'ye taşar"},
+{"id":13,"rec":"n x w","kind":"crash","tier":"zor","cls":"heap-use-after-free (yazma)","what":"oluştur → sil → yaz: silinen düğümün işaretçisi slotta kalır"},
+{"id":14,"rec":"V","kind":"crash","tier":"zor","cls":"stack-overflow (dev VLA)","what":"\"VLA\\x01\" büyüsünden sonra 16 MB'lık yığın dizisi"},
+{"id":15,"rec":"Z","kind":"crash","tier":"orta","cls":"stack-overflow (özyineleme)","what":"\"ZZ\" ve derinlik > 256 ise 65536 kat 1 KB'lık çerçeve"},
+{"id":16,"rec":"W","kind":"hang","tier":"kolay","cls":"sonsuz döngü: sıfır adım","what":"adım baytı 0 olunca sayaç hiç ilerlemez"},
+{"id":17,"rec":"P","kind":"hang","tier":"orta","cls":"sonsuz döngü: bağlı liste çevrimi","what":"\"PL\" listesinde çevrim denetimi yok"},
+{"id":18,"rec":"Q","kind":"hang","tier":"orta","cls":"sonsuz döngü: uint8 adım sonu ıskalar","what":"0xA5 bayrağıyla, fark tek sayıysa i += 2 sona hiç denk gelmez"},
+{"id":19,"rec":"E","kind":"hang","tier":"zor","cls":"sonsuz döngü: kaçış ayrıştırıcı","what":"\"STR\\\"\" sonrası \\u ardından onaltılık rakam gelmezse beklemeye girer"},
+{"id":20,"rec":"T","kind":"hang","tier":"zor","cls":"sonsuz döngü: sağlama yeniden deneme","what":"\"SYNC\" sonrası sağlama tutmazsa aynı veriyle sonsuza dek dener"}
+]
