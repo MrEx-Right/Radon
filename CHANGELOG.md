@@ -1,6 +1,78 @@
 # Changelog
 
-All notable changes to the **Radon Fuzzer** project will be documented in this file.
+All notable changes to **Radon** are documented here. Radon 2 follows
+[Semantic Versioning](https://semver.org).
+
+## [2.0.0] - 2026-12-10
+### ☢️ Radon 2: rewritten in C and x86-64 assembly
+
+Radon 2 is a complete rewrite. No v1 code or file format carries over; the
+command line is now `rn2`.
+
+**Removed**
+- The Go orchestrator, the Go IPC layer and `go.mod`. There is no Go left in
+  the project.
+- `radon`, `radon-cc`, `build.sh` and the per-run `fork` + `execv` executor.
+
+**New architecture**
+- `rn2`: the fuzzer, in C with AVX2 assembly kernels for the coverage map
+  (scalar fallback chosen at run time, `RN2_NO_AVX2` to force it) and an
+  xoshiro256** RNG in assembly.
+- A real fork server inside the target, started from a libc-free runtime
+  (raw syscalls + assembly). Persistent mode (`RN2_LOOP`), deferred start
+  (`RN2_INIT`) and shared-memory test cases (`RN2_FUZZ_INIT`) through
+  `<rn2.h>`. Test cases arrive on stdin through a memfd, or as a file with `@@`.
+- `rn2-cc` / `rn2-c++`: drop-in compiler wrappers that run the real compiler
+  and rewrite its assembly with `rn2-as`. All compiler flags, multi-file
+  builds, C++ and clang (`RN2_CC=clang`) are supported. `rn2-as` instruments
+  only real code (never jump tables or data), skips inline asm, keeps the red
+  zone and flags intact and keeps its edge state in TLS, so threaded targets
+  and shared objects are safe.
+- Binary mode (`rn2 -B`) for uninstrumented ELF programs: its own x86-64
+  decoder (legacy, VEX, EVEX, XOP) checked against `objdump` on more than
+  1.5 million real instructions, basic block recovery from `.eh_frame` and
+  symbols (stripped binaries work), one-shot `int3` coverage that is also
+  removed in the fork server once hit, and injection through `LD_PRELOAD`
+  (dynamic) or ptrace (static). PIE and non-PIE supported.
+- Engine: calibration, favored-set culling, `fast`/`explore` schedules,
+  trimming, deterministic stages (`-D`), havoc with size-changing mutations,
+  splicing, dictionaries (`-x`), resume (`-i -`), crash and hang
+  de-duplication.
+- Crash detection: every fatal signal is classified (`SIGSEGV`, `SIGABRT`,
+  `SIGFPE`, `SIGILL`, `SIGBUS`, ...), any exit code can count as a crash
+  (`-e`), and sanitizer defaults (`ASAN_OPTIONS=abort_on_error=1:...`) are set
+  when the user has not set them, so ASan builds work out of the box.
+- CPU pinning: every instance binds itself and its target to a core no other
+  `rn2` holds (`RN2_NO_AFFINITY` turns it off); on WSL2 this alone makes
+  persistent targets about 4x faster.
+- Parallel fuzzing: `-j N` pinned workers with a combined view, or `-M`/`-S`
+  instances syncing through a shared output directory.
+- A diff-drawn terminal UI, or one status line every 5 s with `-q`.
+  `fuzzer_stats` and `plot_data` use AFL-compatible field names.
+- Tools: `rn2-showmap`, `rn2-tmin`, `rn2-cmin`.
+- `make test`: unit tests (including an `objdump` agreement check of the
+  decoder) and end-to-end scenarios; GitHub Actions CI with gcc and clang.
+
+**Benchmarks against AFL++ 4.09c** (README, *Benchmarks vs AFL++*)
+- `bench/hybrid.sh`: rn2 and AFL++ run at the same time, each lane pinned to
+  its own physical core; coverage is measured neutrally by replaying every
+  queue through a `gcc --coverage` build, live during the run.
+- `bench/bugfarm/`: a target with 20 planted bugs (15 memory errors under
+  ASan, 5 infinite loops) and a triage build that maps every saved crash or
+  hang to the bug it hit.
+- `bench/plot.py` draws the README charts from the raw results in
+  `bench/results/`.
+- Results, 30 minutes each: line coverage within 1% of AFL++ (ahead on
+  libpng, behind on cJSON); 14 and 15 bugs found per rn2 run against 12 and
+  13 for AFL++ (15 vs 16 across both runs). AFL++ executes 1.3-1.8x faster.
+
+**Fixed (v1 defects that motivated the rewrite)**
+- Instrumenting jump-table labels in `.rodata` crashed harmless `switch`
+  statements.
+- Compiler flags (`-O2`, `-I`, `-l`, ...) were dropped and only single-file
+  programs could be built.
+- A hanging target hung the fuzzer: there was no timeout.
+- Only `SIGSEGV`/`SIGABRT` exit codes counted as crashes.
 
 ## [v1.0.4-beta] - 2026-04-11
 ### 🛡️ The Thread-Safe & ABI Rescue Update

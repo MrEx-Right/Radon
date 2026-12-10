@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 60 240 240" width="240" height="240" role="img" aria-label="Radon 2 logo">
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#86efac"/>
+      <stop offset="0.55" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="tileFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1a17"/>
+      <stop offset="1" stop-color="#0a1110"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.29  0 0 0 0 0.87  0 0 0 0 0.5  0 0 0 0.75 0" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- element tile: Rn, Z = 86, mass 222 -->
+  <g>
+    <rect x="70" y="70" width="220" height="220" rx="22" fill="url(#tileFill)" stroke="url(#ink)" stroke-width="3"/>
+    <g opacity="0.28" fill="none" stroke="#4ade80" stroke-width="1.5">
+      <ellipse cx="180" cy="180" rx="92" ry="30" transform="rotate(28 180 180)"/>
+      <ellipse cx="180" cy="180" rx="92" ry="30" transform="rotate(-28 180 180)"/>
+    </g>
+    <g transform="rotate(28 180 180)">
+      <circle r="4.5" fill="#22d3ee">
+        <animateMotion dur="5s" repeatCount="indefinite"
+          path="M272,180 A92,30 0 1,1 88,180 A92,30 0 1,1 272,180"/>
+      </circle>
+    </g>
+    <text x="92" y="110" font-family="JetBrains Mono, SF Mono, Consolas, monospace" font-size="24" font-weight="700" fill="#4ade80">86</text>
+    <text x="268" y="110" text-anchor="end" font-family="JetBrains Mono, SF Mono, Consolas, monospace" font-size="20" font-weight="700" fill="#fbbf24">2.0</text>
+    <text x="180" y="218" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="108" font-weight="800" fill="url(#ink)" filter="url(#glow)">Rn</text>
+    <text x="180" y="266" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Consolas, monospace" font-size="16" letter-spacing="5" fill="#94a3b8">[222]</text>
+  </g>
+</svg>
