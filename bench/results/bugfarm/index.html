@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rn2 vs AFL++ hata avı</title>
+<meta name="claude:search" content="Live bug-hunt report: the Radon 2 (rn2) fuzzer against AFL++ on a small target with 20 planted bugs, 15 memory errors caught by AddressSanitizer and 5 infinite loops caught as hangs. Two runs per fuzzer on dedicated CPU cores. A matrix shows which run found each bug and when, with a found-over-time chart and per-run stats. A fuzzer crash-detection shoot-out in Turkish.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+/* VOICE work: a lab assay sheet, exact and dense
+   IDEA a pharmacy test card: 20 wells, four samples, each well stamped with the minute it turned positive
+   PICTURE the 20 x 4 bug matrix itself, plus a stepped found-over-time chart
+   COLOUR white ground, emerald for rn2, ink for AFL++, pale pink block for the loop bugs and method
+   TYPE Schibsted Grotesk 800 for scores and titles, 400/600 text
+   LAYOUT score band on top, matrix left + race chart right on laptop, stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#111111,#eef3f0);--mut:light-dark(#5d6661,#9fb0a7);--rule:light-dark(#e3e6e4,#1d3329);--rn2:light-dark(#00a86b,#2fd896);--afl:light-dark(#111111,#eef3f0);--pink:light-dark(#ffd6e0,#3a1f28);--pinkink:light-dark(#4a1726,#ffd6e0);--panel:light-dark(#f6f8f7,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--rn2);color:#fff}
+:root[data-theme=dark] .top{color:#04140d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#04140d}}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:10px 0 0;max-width:68ch;opacity:.92}
+.clock{text-align:right;white-space:nowrap}
+.clock b{display:block;font-size:clamp(28px,3.6vw,40px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.22);font-weight:600;font-size:14px;margin-bottom:8px}
+.bar{grid-column:1/-1;height:8px;background:rgba(255,255,255,.28);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:currentColor;width:0;transition:width .6s}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink)}
+@media(max-width:720px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sc{padding:14px 18px 16px 0;border-bottom:1px solid var(--rule)}
+.sc h3{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--mut)}
+.sc b{font-size:clamp(34px,4vw,48px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sc b small{font-size:.45em;color:var(--mut);font-weight:600}
+.sc.r b{color:var(--rn2)}
+.sc p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.mx td.bug{white-space:normal;min-width:13em}
+.mx td.bug b{font-variant-numeric:tabular-nums}
+.mx td.bug span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.mx tr.loop td.bug b::after{content:"döngü";margin-left:8px;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--pink);color:var(--pinkink)}
+.mx tr.tier td{background:var(--panel);font-weight:600;font-size:13px;color:var(--mut);text-align:left}
+.cell{display:inline-block;min-width:4.4em;padding:4px 6px;border-radius:5px;text-align:center;font-weight:600;font-size:14px}
+.cell.r{background:var(--rn2);color:#fff}
+.cell.a{background:var(--afl);color:var(--bg)}
+:root[data-theme=dark] .cell.r{color:#04140d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cell.r{color:#04140d}}
+.cell.no{color:var(--mut);font-weight:400}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .lbl{font-weight:800;font-size:14px}
+.legend{display:flex;gap:16px;font-size:14px;margin:0 0 6px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:20px;height:0;border-top:3px var(--s,solid) var(--c);margin-right:6px;vertical-align:middle}
+.sticky{position:sticky;top:12px}
+.stats td.f-rn2{color:var(--rn2);font-weight:800}
+.pinkband{background:var(--pink);color:var(--pinkink)}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 36px;font-size:15px}
+.method p{margin:0 0 10px}
+.err{background:var(--pink);color:var(--pinkink);padding:14px 16px;border-radius:6px}
+@media(max-width:1150px){.split{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
+@media(max-width:720px){.top .wrap{grid-template-columns:minmax(0,1fr)}.clock{text-align:left}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}.cell{min-width:3.6em;font-size:13px}.mx td.bug{min-width:9em}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <span class="pill" id="status">Veri yükleniyor</span>
+      <h1 id="finding">20 gömülü hata: rn2 mi AFL++ mı daha çok yakalıyor?</h1>
+      <p class="sub">Hedef 15 bellek hatası (AddressSanitizer ile çökme) ve 5 sonsuz döngü (askı) içeriyor. Her fuzzer iki kez, dört kulvar aynı anda ve her biri kendi çekirdeğinde koşuyor. Kaydedilen her çökme ve askı, işaretli bir derlemede yeniden oynatılarak hangi hataya ait olduğu belirleniyor.</p>
+    </div>
+    <div class="clock"><span id="clockl">geçen süre</span><b id="clock">0:00</b><span id="snap"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+</header>
+
+<main>
+<section class="band"><div class="wrap">
+  <div class="score" id="score"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap split">
+  <div>
+    <h2>Hata hata kim, ne zaman buldu</h2>
+    <p class="note">Hücredeki süre, o hatayı tetikleyen ilk girdinin kaydedildiği an (dk:sn). Boş hücre: henüz bulunamadı.</p>
+    <div class="scroll"><table class="mx"><thead id="mxh"></thead><tbody id="mxb"></tbody></table></div>
+  </div>
+  <div class="sticky">
+    <h2>Bulunan hata sayısı</h2>
+    <p class="note">Koşu başına benzersiz hata, zamana göre.</p>
+    <div class="legend" id="legend"></div>
+    <div class="fig"><svg id="chart" role="img" aria-label="Zamana göre bulunan hata sayısı"></svg></div>
+    <div class="scroll" style="margin-top:18px"><table class="stats"><thead><tr><th>koşu</th><th>CPU</th><th>exec/s</th><th>kayıtlı çökme</th><th>kayıtlı askı</th><th>eşlenmeyen</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div></section>
+
+<section class="band pinkband"><div class="wrap">
+  <h2>Nasıl ölçüldü</h2>
+  <div class="method" id="method"></div>
+</div></section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('tr-TR');
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const FN = {rn2: 'rn2', afl: 'AFL++'};
+const TIERS = ['kolay', 'orta', 'zor'];
+let D = null;
+
+const lanes = () => [...D.lanes].sort((a, b) => (a.fuzzer === b.fuzzer ? a.rep - b.rep : (a.fuzzer === 'rn2' ? -1 : 1)));
+const lname = L => `${FN[L.fuzzer]} #${L.rep}`;
+const union = f => { const s = new Set(); for (const L of D.lanes) if (L.fuzzer === f) for (const k in L.found) s.add(+k); return s; };
+
+function finding() {
+  const r = union('rn2').size, a = union('afl').size;
+  const pre = D.status === 'done' ? 'Sonuç: ' : 'Şu an ';
+  if (r === a) return `${pre}iki fuzzer da 20 hatanın ${r} tanesini buldu`;
+  return `${pre}${r > a ? 'rn2' : 'AFL++'} önde: ${Math.max(r, a)} hataya karşı ${Math.min(r, a)}`;
+}
+
+function score() {
+  const out = [];
+  for (const f of ['rn2', 'afl']) {
+    const u = union(f), crash = [...u].filter(i => i <= 15).length, hang = u.size - crash;
+    out.push(`<div class="sc ${f === 'rn2' ? 'r' : ''}"><h3>${FN[f]} · iki koşunun birleşimi</h3><b>${u.size}<small> / 20</small></b><p>${crash}/15 bellek hatası · ${hang}/5 döngü</p></div>`);
+  }
+  const only = (x, y) => [...union(x)].filter(i => !union(y).has(i)).sort((p, q) => p - q);
+  const ro = only('rn2', 'afl'), ao = only('afl', 'rn2');
+  const lst = a => a.length ? a.map(i => 'B' + String(i).padStart(2, '0')).join(', ') : 'yok';
+  out.push(`<div class="sc"><h3>Yalnız rn2'nin bulduğu</h3><b>${ro.length}</b><p>${esc(lst(ro))}</p></div>`);
+  out.push(`<div class="sc"><h3>Yalnız AFL++'ın bulduğu</h3><b>${ao.length}</b><p>${esc(lst(ao))}</p></div>`);
+  $('score').innerHTML = out.join('');
+}
+
+function matrix() {
+  const Ls = lanes();
+  $('mxh').innerHTML = `<tr><th>hata</th>${Ls.map(L => `<th>${esc(lname(L))}<br><small>cpu${esc(L.cpu)}</small></th>`).join('')}</tr>`;
+  let h = '';
+  for (const tier of TIERS) {
+    const bs = D.bugs.filter(b => b.tier === tier);
+    h += `<tr class="tier"><td colspan="${Ls.length + 1}">${esc(tier)} · ${bs.length} hata</td></tr>`;
+    for (const b of bs) {
+      h += `<tr class="${b.kind === 'hang' ? 'loop' : ''}"><td class="bug"><b>B${String(b.id).padStart(2, '0')}</b> ${esc(b.cls)}<span>kayıt '${esc(b.rec)}': ${esc(b.what)}</span></td>`;
+      for (const L of Ls) {
+        const f = L.found[b.id];
+        const n = L.hits[b.id] || 0;
+        h += f ? `<td><span class="cell ${L.fuzzer === 'rn2' ? 'r' : 'a'}" title="${esc(n)} dosya · ${esc(f.asan || f.kind)}">${mmss(f.t)}</span></td>` : `<td><span class="cell no">–</span></td>`;
+      }
+      h += '</tr>';
+    }
+  }
+  $('mxb').innerHTML = h;
+}
+
+function chart() {
+  const s = $('chart'), W = s.clientWidth, H = s.clientHeight;
+  if (!D || !W || !H) return;
+  const ml = 34, mr = W < 520 ? 64 : 84, mt = 10, mb = 30, xmax = D.meta.dur;
+  const X = x => ml + (W - ml - mr) * x / xmax, Y = y => mt + (H - mt - mb) * (1 - y / 20);
+  const bi = D.cols.indexOf('bugs');
+  let g = '';
+  for (const v of [0, 5, 10, 15, 20]) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  const step = W < 520 ? 10 : 5;
+  for (let m = 0; m <= xmax / 60; m += step) g += `<text x="${X(m * 60)}" y="${H - 8}" text-anchor="middle">${m}${m ? ' dk' : ''}</text>`;
+  g += `<line x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}" stroke="var(--ink)"/>`;
+  const ends = [];
+  for (const L of lanes()) {
+    const pts = []; let prev = 0;
+    for (const r of L.series) { if (r[bi] !== prev) pts.push([r[0], prev]); pts.push([r[0], r[bi]]); prev = r[bi]; }
+    if (!pts.length) continue;
+    const c = L.fuzzer === 'rn2' ? 'var(--rn2)' : 'var(--afl)';
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('');
+    g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${L.rep === 1 ? 3 : 2}" ${L.rep === 2 ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round"/>`;
+    const last = pts[pts.length - 1]; ends.push({c, x: X(last[0]), y: Y(last[1]), v: last[1], n: lname(L)});
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) { const p = ends[i - 1].ly ?? ends[i - 1].y; ends[i].ly = Math.max(ends[i].y, p + 16); }
+  for (const e of ends) g += `<circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.c}"/><text class="lbl" x="${e.x + 8}" y="${(e.ly ?? e.y) + 5}" style="fill:${e.c}">${esc(e.n)} · ${e.v}</text>`;
+  s.innerHTML = g;
+}
+
+function stats() {
+  $('rows').innerHTML = lanes().map(L => { const s = L.stats || {};
+    return `<tr><td${L.fuzzer === 'rn2' ? ' class="f-rn2"' : ''}>${esc(lname(L))}</td><td>${esc(L.cpu)}</td><td>${fmt(+s.execs_per_sec || 0)}</td><td>${fmt(+s.saved_crashes || 0)}</td><td>${fmt(+s.saved_hangs || 0)}</td><td>${fmt(L.unrepro)}</td></tr>`; }).join('');
+  $('legend').innerHTML = lanes().map(L => `<span style="--c:${L.fuzzer === 'rn2' ? 'var(--rn2)' : 'var(--afl)'};--s:${L.rep === 2 ? 'dashed' : 'solid'}">${esc(lname(L))}</span>`).join('');
+}
+
+function method() {
+  const m = D.meta;
+  const items = [
+    ['Hedef', 'bench/bugfarm/bugfarm.c: "RN" başlıklı, tür-uzunluk-veri kayıtlarından oluşan küçük bir ayrıştırıcı. Her hata kendi kayıt türünün arkasında; kolaylar tek bir bayta, ortalar iki bayta ya da bir aralığa, zorlar dört baytlık bir büyülü değere veya üç kaydın doğru sırasına bağlı.'],
+    ['Derleme', `İki tarafta da ASan ve aynı bayraklar (${m.cflags}). rn2: ${m.rn2_cc}. AFL++: ${m.afl_cc}. Koşudan önce 20 hatanın her birine ait bir kanıt girdisi üç derlemede de denendi: 15'i çöktü, 5'i askıda kaldı, tohumlar temiz geçti.`],
+    ['Koşu', `${m.rn2} ve ${m.afl}, varsayılan ayarlar (CmpLog ve sözlük kapalı), aynı üç tohum. Her fuzzer iki bağımsız koşu yapıyor; dört kulvar aynı anda ${Math.round(m.dur / 60)} dakika, her biri taskset ile ayrı bir fiziksel çekirdeğe kilitli. SMT kardeşleri boş.`],
+    ['Eşleme', `Her yeni çökme ve askı dosyası, hatanın patladığı satırın hemen öncesine "@@BUG nn" yazan ayrı bir gcc derlemesinde cpu${m.triage_cpu} üzerinde yeniden oynatılır (askı için 3 sn sınır). Son işaret hatayı adlandırır. "Eşlenmeyen" sütunu yeniden üretilemeyen dosyaları sayar.`],
+    ['Ortam', `${m.cpu}, WSL2 ${m.kernel}. Hangi mantıksal CPU'nun P, hangisinin E çekirdeğine düştüğü WSL'den görünmez.`],
+    ['Sınırlar', 'Fuzzer başına iki koşu, istatistiksel bir dağılım için az. Hataları ben yerleştirdim; gerçek dünyadaki hataların dağılımını temsil etmez. Bulunma süresi, dosyanın diske yazıldığı an.']
+  ];
+  $('method').innerHTML = items.map(([h, t]) => `<div><p><b>${esc(h)}.</b> ${esc(t)}</p></div>`).join('');
+}
+
+function render() {
+  const el = D.elapsed, dur = D.meta.dur, done = D.status === 'done';
+  $('status').textContent = done ? 'Tamamlandı' : 'Canlı · koşuyor';
+  $('clock').textContent = mmss(Math.min(el, dur)) + ' / ' + mmss(dur);
+  $('clockl').textContent = done ? 'toplam süre' : 'geçen süre';
+  $('snap').textContent = 'anlık görüntü ' + new Date(D.now * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  $('prog').style.width = Math.min(100, 100 * el / dur) + '%';
+  $('finding').textContent = finding();
+  score(); matrix(); stats(); method(); chart();
+}
+
+const ro = new ResizeObserver(() => chart());
+ro.observe($('chart'));
+
+async function load() {
+  try {
+    const r = await fetch('data.json', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    D = await r.json();
+    render();
+  } catch (e) {
+    if (!D) $('score').innerHTML = `<div class="err">Veri dosyası okunamadı: ${esc(e.message)}</div>`;
+  }
+}
+load();
+setInterval(load, 60000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+"rows": [
+{
+"target": "cjson",
+"fuzzer": "rn2",
+"execs": 1245182,
+"eps": 5188.26,
+"queue": 384,
+"lines": 651,
+"lines_total": 1383,
+"branches": 410,
+"branches_total": 922,
+"line_pct": 47.1,
+"branch_pct": 44.5,
+"crashes": 0,
+"hangs": 0
+},
+{
+"target": "cjson",
+"fuzzer": "afl",
+"execs": 1401818,
+"eps": 5840.86,
+"queue": 386,
+"lines": 664,
+"lines_total": 1383,
+"branches": 427,
+"branches_total": 922,
+"line_pct": 48.0,
+"branch_pct": 46.3,
+"crashes": 0,
+"hangs": 0
+},
+{
+"target": "png",
+"fuzzer": "rn2",
+"execs": 1201302,
+"eps": 5005.43,
+"queue": 296,
+"lines": 3000,
+"lines_total": 19083,
+"branches": 765,
+"branches_total": 6387,
+"line_pct": 15.7,
+"branch_pct": 12.0,
+"crashes": 0,
+"hangs": 2
+},
+{
+"target": "png",
+"fuzzer": "afl",
+"execs": 1647349,
+"eps": 6863.87,
+"queue": 258,
+"lines": 2982,
+"lines_total": 19083,
+"branches": 751,
+"branches_total": 6387,
+"line_pct": 15.6,
+"branch_pct": 11.8,
+"crashes": 0,
+"hangs": 1
+}
+]
+}

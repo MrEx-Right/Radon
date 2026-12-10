@@ -1,0 +1,31 @@
+{
+"rows": [
+{
+"target": "cJSON 1.7.18",
+"run_time": 180,
+"one": 6873.2,
+"all": 32013.7,
+"per_worker": 2667.8,
+"speedup": 4.66,
+"efficiency": 38.8
+},
+{
+"target": "magic (ham h\u0131z)",
+"run_time": 60,
+"one": 7542.1,
+"all": 34402.4,
+"per_worker": 2866.9,
+"speedup": 4.56,
+"efficiency": 38.0
+},
+{
+"target": "dosya modu (@@)",
+"run_time": 60,
+"one": 6769.9,
+"all": 30500.3,
+"per_worker": 2541.7,
+"speedup": 4.51,
+"efficiency": 37.5
+}
+]
+}
