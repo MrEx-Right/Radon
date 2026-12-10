@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang binutils make bc
+      - name: build
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
+      - name: test
+        env:
+          RN2_CC: ${{ matrix.cc }}
+          RN2_CXX: ${{ matrix.cc == 'clang' && 'clang++' || 'g++' }}
+        run: make test CC=${{ matrix.cc }}
