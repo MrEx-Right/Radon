@@ -27,9 +27,13 @@ WARN    := -Wall -Wextra -Werror -Wshadow -Wno-missing-field-initializers
 OPT     ?= -O2 -g
 CORE_CFLAGS := -std=gnu11 $(WARN) $(OPT) -Iinclude -Isrc -D_GNU_SOURCE \
                -DRN2_BUILD_SUFFIX='"$(SUFFIX)"' -MMD -MP
+# gcc turns copy/fill loops into memcpy/memset calls unless told not to; clang
+# does not know the flag (scripts/check-runtime.sh catches any libc call).
+cc-option    = $(shell $(CC) -Werror $(1) -x c -c /dev/null -o /dev/null 2>/dev/null && echo $(1))
+RT_NOLIBCALL := $(call cc-option,-fno-tree-loop-distribute-patterns)
 RT_CFLAGS   := -std=gnu11 $(WARN) -O2 -Iinclude -fPIC -ffreestanding -fno-builtin \
                -fno-stack-protector -fvisibility=hidden -ftls-model=initial-exec \
-               -fno-tree-loop-distribute-patterns -mgeneral-regs-only \
+               $(RT_NOLIBCALL) -mgeneral-regs-only \
                -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-plt -MMD -MP
 
 # ---------------------------------------------------------------- sources --
