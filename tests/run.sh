@@ -317,6 +317,29 @@ if scenario uninstrumented-refused; then
     grep -q "not instrumented" "$LOG" && ok || bad "plain binary accepted in source mode"
 fi
 
+if scenario bad-target-messages; then
+    LOG=$W/badtgt.log
+    seeds "$W/in-bt" a
+    d=$W/bt
+    mkdir -p "$d"
+    cp "$W/b-switch-dyn" "$d/noexec" && chmod -x "$d/noexec"
+    printf 'MZ\x90\x00' >"$d/app.exe" && chmod +x "$d/app.exe"
+    printf 'MZ\x90\x00' >"$d/app2.exe"
+    head -c 64 /dev/urandom | tr -d 'MZ#\177' >"$d/random.bin"
+    msg() { rn2 -q -B -V 1 -i "$W/in-bt" -o "$d/out" -- "$@" 2>&1 | tr -d '\r'; }
+    : >"$LOG"
+    check() { # check <expected text> <target>
+        local m
+        m=$(msg "$2")
+        echo "$2: $m" >>"$LOG"
+        [[ $m == *"$1"* ]]
+    }
+    if check "does not exist" "$d/missing" && check "not found in PATH" rn2-no-such-tool &&
+        check "is a directory" "$d" && check "chmod +x" "$d/noexec" &&
+        check "Windows program" "$d/app.exe" && check "Windows program" "$d/app2.exe" &&
+        check "not a program" "$d/random.bin"; then ok; else bad "unclear target error"; fi
+fi
+
 echo
 echo "  $pass passed, $fail failed, $skip skipped"
 if [ $fail -ne 0 ]; then

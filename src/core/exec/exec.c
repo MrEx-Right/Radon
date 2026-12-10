@@ -380,8 +380,12 @@ int rn2_target_probe(rn2_target_t *t, const char *path, int *has_runtime) {
 }
 
 char *rn2_which(const char *name) {
-    if (strchr(name, '/'))
-        return access(name, X_OK) == 0 ? rn2_strdup(name) : NULL;
+    if (strchr(name, '/')) {
+        struct stat st;
+        return stat(name, &st) == 0 && S_ISREG(st.st_mode) && access(name, X_OK) == 0
+                   ? rn2_strdup(name)
+                   : NULL;
+    }
     const char *path = getenv("PATH");
     if (!path)
         path = "/usr/local/bin:/usr/bin:/bin";

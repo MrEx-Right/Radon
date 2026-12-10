@@ -1,9 +1,11 @@
 #include "core/exec/setup.h"
 
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "bin/elf.h"
@@ -34,6 +36,47 @@ const char *rn2_libdir(void) {
     return dir;
 }
 
+enum { KIND_UNREADABLE, KIND_ELF, KIND_PE, KIND_SCRIPT, KIND_OTHER };
+
+static int target_kind(const char *path) {
+    unsigned char h[4] = {0};
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return KIND_UNREADABLE;
+    ssize_t n = read(fd, h, sizeof(h));
+    close(fd);
+    if (n >= 4 && !memcmp(h, "\x7f" "ELF", 4))
+        return KIND_ELF;
+    if (n >= 2 && h[0] == 'M' && h[1] == 'Z')
+        return KIND_PE;
+    if (n >= 2 && h[0] == '#' && h[1] == '!')
+        return KIND_SCRIPT;
+    return KIND_OTHER;
+}
+
+/* Say why a target cannot be run instead of a generic "not found". */
+static void die_bad_target(const char *name) {
+    struct stat st;
+    if (!strchr(name, '/'))
+        rn2_die("target '%s' not found in PATH (give a path such as ./%s)", name, name);
+    if (stat(name, &st) != 0)
+        rn2_die("target '%s' does not exist", name);
+    if (S_ISDIR(st.st_mode))
+        rn2_die("target '%s' is a directory, not a program", name);
+    switch (target_kind(name)) {
+    case KIND_PE:
+        rn2_die("target '%s' is a Windows program (PE/.exe); rn2 fuzzes Linux x86-64 ELF only",
+                name);
+    case KIND_ELF:
+    case KIND_SCRIPT:
+        rn2_die("target '%s' is not executable: chmod +x '%s'", name, name);
+    case KIND_UNREADABLE:
+        rn2_die("cannot read target '%s'", name);
+    default:
+        rn2_die("target '%s' is not a program (no ELF header)", name);
+    }
+}
+
 void rn2_target_prepare(rn2_target_t *t, int argc, char **argv, const rn2_setup_opts_t *o,
                         rn2_blocks_t *blocks) {
     if (argc < 1 || !argv[0])
@@ -41,7 +84,10 @@ void rn2_target_prepare(rn2_target_t *t, int argc, char **argv, const rn2_setup_
 
     char *prog = rn2_which(argv[0]);
     if (!prog)
-        rn2_die("target '%s' not found or not executable", argv[0]);
+        die_bad_target(argv[0]);
+    if (target_kind(prog) == KIND_PE)
+        rn2_die("target '%s' is a Windows program (PE/.exe); rn2 fuzzes Linux x86-64 ELF only",
+                prog);
 
     t->argv = rn2_alloc(((size_t)argc + 1) * sizeof(char *));
     t->argv[0] = prog;
